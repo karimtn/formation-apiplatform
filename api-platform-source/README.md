@@ -1,0 +1,143 @@
+# Docker PHP, Nginx, [MySQL | MariaDB | PostgreSQL]
+
+> Only for DEV, not for production!
+
+| 	        | 	                                              |
+|:---------|:-----------------------------------------------|
+| PHP      | `PHP 8.2`, `PHP 8.3`                           |
+| Database | `MySQL 8.0`, `MariaDB 11.3.2`, `PostgreSQL 16` |
+| Server   | `Nginx 1.25`, `nginx-proxy 1.5`                |
+| Tools    | `XDebug 3.3.1`, `Adminer`, `pdAdmin 4`         |
+
+## Preparing
+
+Clone repository
+
+```
+git clone git@github.com:amberlex78/symfony-docker.git && cd symfony-docker
+```
+
+Add lines to the `/etc/hosts` file corresponding to the virtual hosts:
+
+```
+127.0.0.1 symfony.test
+127.0.0.1 adminer.test
+```
+# 127.0.0.1 pgadmin.test
+
+For MySQL
+
+```
+cp compose.override.yaml.mysql compose.override.yaml && cp .env.mysql .env
+```
+
+# For MariaDB
+# cp compose.override.yaml.mariadb compose.override.yaml && cp .env.mariadb .env
+# For PostgreSQL
+# cp compose.override.yaml.postgre compose.override.yaml && cp .env.postgre .env
+
+
+Setting in the `project/.env` file
+
+```
+cp project/.env.dist project/.env
+```
+
+Uncomment the corresponding line with `DATABASE_URL` in the `project/.env` file.
+
+update Docker file in php-fpm with : 
+```
+RUN pecl install xdebug-${XDEBUG_VERSION} \
+&& docker-php-ext-enable xdebug \
+&& COMPOSER_ALLOW_SUPERUSER=1 curl -sS https://getcomposer.org/installer \
+| php -- --install-dir=/usr/local/bin --filename=composer -q \
+&& curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+&& apt-get install -y nodejs \
+# Add Yarn repo key properly
+&& curl -fsSL https://dl.yarnpkg.com/debian/pubkey.gpg \
+| gpg --dearmor -o /usr/share/keyrings/yarn.gpg \
+&& echo "deb [signed-by=/usr/share/keyrings/yarn.gpg] https://dl.yarnpkg.com/debian stable main" \
+| tee /etc/apt/sources.list.d/yarn.list \
+&& apt-get update && apt-get install -y yarn \
+# Symfony installer
+&& curl -sS https://get.symfony.com/cli/installer | bash \
+&& mv /root/.symfony*/bin/symfony /usr/local/bin/symfony \
+&& echo 'alias c="php bin/console"' >> /root/.bashrc
+```
+
+## Install
+
+```
+make install
+```
+
+In browser go to the `symfony.test`
+
+![](art/01-symfony-test.png)
+
+In browser go to the `symfony.test/health-check`
+
+![](art/02-health-check.png)
+
+## Install Api Platform
+
+```
+make composer c='req api'
+```
+
+## Config
+
+See virtual hosts `NGINX_VIRTUAL_HOST`, `ADMINER_VIRTUAL_HOST` in the `.env` file.
+
+## Connect to Database
+
+### MySQL or MariaDB
+
+In browser go to the `adminer.test`
+
+```
+Server:   db
+Username: username
+Password: password
+Database: apiplatformv4
+
+```
+![](art/05-Adminer-Connection.png)
+
+
+### PostgreSQL
+
+In browser go to the `pgadmin.test`
+
+```
+Email:    username@example.com
+Password: password
+```
+
+> These credentials are set in the `compose.override.yaml`
+
+![](art/03-pgAdmin-Login.png)
+
+Then `Add New Server` and fill in the form:
+
+![](art/04-paAdmin-Connection.png)
+
+> These credentials are set in the `.env` file
+
+## Makefile commands
+
+To show available commands, type `make`
+
+---
+P.S. My `/etc/hosts` file for different projects:
+
+```
+127.0.0.1 example.test
+127.0.0.1 project.test
+
+127.0.0.1 symfony.test
+127.0.0.1 laravel.test
+
+127.0.0.1 adminer.test
+127.0.0.1 pgadmin.test
+```
